@@ -21,59 +21,32 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     if (hoveredLinespace > -999)
         drawHoverGhost(g, staffTop, hoveredLinespace, bounds);
 
-    // Draw placed notes (user-written) in cyan
-    float placedStartX = noteAreaStartX;
-    float spacing = 35.0f;
+    float groupWidth = (bounds.getRight() - 20.0f - noteAreaStartX) / 2.0f;
 
-    if (!placedNotes.empty())
+    auto drawGroup = [&](std::vector<int> midiNotes, float startX, float direction, juce::Colour colour)
     {
-        auto sorted = placedNotes;
-        std::sort(sorted.begin(), sorted.end(),
-            [](const PlacedNote& a, const PlacedNote& b) { return a.midiNote < b.midiNote; });
+        if (midiNotes.empty())
+            return;
 
-        float totalWidth = sorted.size() * spacing;
-        float availableWidth = bounds.getWidth() - noteAreaStartX - 20.0f;
-        if (totalWidth > availableWidth && sorted.size() > 1)
-            spacing = availableWidth / (float)sorted.size();
+        std::sort(midiNotes.begin(), midiNotes.end());
+        float spacing = juce::jmin(35.0f, groupWidth / (float)midiNotes.size());
 
-        for (size_t i = 0; i < sorted.size(); ++i)
+        for (size_t i = 0; i < midiNotes.size(); ++i)
         {
-            float x = placedStartX + i * spacing;
-            auto staffNote = midiToStaffNote(sorted[i].midiNote);
-            drawNote(g, x, staffTop, staffNote, juce::Colour(0, 200, 220));
-            drawNoteLabel(g, x, staffTop, staffNote, juce::Colour(0, 200, 220).withAlpha(0.6f));
+            size_t index = direction > 0 ? i : midiNotes.size() - 1 - i;
+            float x = startX + direction * (float)i * spacing;
+            auto staffNote = midiToStaffNote(midiNotes[index]);
+            drawNote(g, x, staffTop, staffNote, colour);
+            drawNoteLabel(g, x, staffTop, staffNote, colour.withAlpha(0.6f));
         }
-    }
+    };
 
-    // Draw live notes (from DAW) in white, offset below the staff area
-    if (!liveNotes.empty())
-    {
-        auto sorted = liveNotes;
-        std::sort(sorted.begin(), sorted.end(),
-            [](const HeldNote& a, const HeldNote& b) { return a.midiNote < b.midiNote; });
+    std::vector<int> placed, live;
+    for (const auto& n : placedNotes) placed.push_back(n.midiNote);
+    for (const auto& n : liveNotes) live.push_back(n.midiNote);
 
-        // Show live notes as a small indicator row at the bottom
-        g.setColour(juce::Colours::white.withAlpha(0.3f));
-        g.setFont(juce::FontOptions(11.0f));
-
-        float liveY = bounds.getBottom() - 30.0f;
-        g.drawText("LIVE:", bounds.getX() + 10, (int)liveY, 40, 16,
-                   juce::Justification::centredLeft);
-
-        float liveX = bounds.getX() + 55.0f;
-        for (size_t i = 0; i < sorted.size(); ++i)
-        {
-            auto staffNote = midiToStaffNote(sorted[i].midiNote);
-            static const char* noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-            int pitchClass = sorted[i].midiNote % 12;
-            int octave = (sorted[i].midiNote / 12) - 1;
-            juce::String label = juce::String(noteNames[pitchClass]) + juce::String(octave);
-
-            g.setColour(juce::Colours::white.withAlpha(0.7f));
-            g.drawText(label, (int)(liveX + i * 40), (int)liveY, 35, 16,
-                       juce::Justification::centred);
-        }
-    }
+    drawGroup(placed, bounds.getX() + noteAreaStartX, 1.0f, juce::Colour(0, 200, 220));
+    drawGroup(live, bounds.getRight() - 30.0f, -1.0f, juce::Colours::white);
 }
 
 void StaffRenderer::drawStaffLines(juce::Graphics& g, juce::Rectangle<int> bounds, float staffTop)
