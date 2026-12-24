@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(HolySheet VERSION 0.1.0)
+project(HolySheet VERSION 0.2.1)
 
 # Add JUCE as a subdirectory
 add_subdirectory(JUCE)
@@ -14,7 +14,8 @@ juce_add_plugin(HolySheet
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     PLUGIN_MANUFACTURER_CODE Frmn
     PLUGIN_CODE Holy
-    FORMATS VST3                        # VST3 format for FL Studio
+    FORMATS VST3 AU LV2                 # VST3 for most DAWs, AU for Logic (macOS only), LV2 for Ardour/Reaper/Linux hosts
+    LV2URI https://github.com/YesImLocked/HolySheet
     PRODUCT_NAME "HolySheet"
 )
 

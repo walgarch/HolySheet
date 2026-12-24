@@ -1,12 +1,12 @@
 # HolySheet
 
-A VST3 plugin that renders MIDI as sheet music notation in real time — right inside your DAW.
+A VST3 / AU / LV2 plugin that renders MIDI as sheet music notation in real time — right inside your DAW.
 
 Built for FL Studio. No more exporting from MuseScore. Write music where you make music.
 
 ## What it does
 
-- **Load it as an instrument** in FL Studio (or any VST3-compatible DAW)
+- **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
 - **Play notes** from the piano roll — they appear as notation on a treble clef staff
 - **Sharps** are displayed in orange next to the note
 - **Note names** (C4, F#5, etc.) shown below the staff
@@ -53,6 +53,16 @@ C:\Program Files\Common Files\VST3\
 ```
 
 Then rescan plugins in your DAW.
+
+Prebuilt Windows, macOS and Linux builds are attached to each [release](../../releases).
+
+| Format | Windows | macOS | Linux |
+|---|---|---|---|
+| VST3 | `C:\Program Files\Common Files\VST3\` | `~/Library/Audio/Plug-Ins/VST3/` | `~/.vst3/` |
+| AU | | `~/Library/Audio/Plug-Ins/Components/` | |
+| LV2 | `%APPDATA%\LV2\` | `~/Library/Audio/Plug-Ins/LV2/` | `~/.lv2/` |
+
+The macOS builds are not notarized: after copying, run `xattr -dr com.apple.quarantine <plugin path>` before rescanning.
 
 ## Project structure
 

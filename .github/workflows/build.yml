@@ -1,0 +1,98 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            pluginval: pluginval_Windows.zip
+          - os: macos-latest
+            name: macOS
+            pluginval: pluginval_macOS.zip
+          - os: ubuntu-22.04
+            name: Linux
+            pluginval: pluginval_Linux.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libgl1-mesa-dev xvfb
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Validate with pluginval
+        shell: bash
+        run: |
+          curl -sL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/${{ matrix.pluginval }}
+          unzip -q pluginval.zip
+          case "$RUNNER_OS" in
+            Windows) PV=./pluginval.exe ;;
+            macOS) PV=./pluginval.app/Contents/MacOS/pluginval ;;
+            Linux) PV="xvfb-run -a ./pluginval" ;;
+          esac
+          $PV --strictness-level 10 --validate-in-process --validate build/HolySheet_artefacts/Release/VST3/HolySheet.vst3
+          if [ "$RUNNER_OS" = macOS ]; then
+            mkdir -p ~/Library/Audio/Plug-Ins/Components
+            cp -R build/HolySheet_artefacts/Release/AU/HolySheet.component ~/Library/Audio/Plug-Ins/Components/
+            killall -9 AudioComponentRegistrar || true
+            auval -v aumu Holy Frmn
+            $PV --strictness-level 10 --validate-in-process --validate ~/Library/Audio/Plug-Ins/Components/HolySheet.component
+          fi
+
+      - name: Package
+        shell: bash
+        run: |
+          cd build/HolySheet_artefacts/Release
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$GITHUB_WORKSPACE/HolySheet-Windows-VST3.zip" ./VST3/HolySheet.vst3
+            7z a "$GITHUB_WORKSPACE/HolySheet-Windows-LV2.zip" ./LV2/HolySheet.lv2
+          elif [ "$RUNNER_OS" = macOS ]; then
+            ditto -c -k --keepParent VST3/HolySheet.vst3 "$GITHUB_WORKSPACE/HolySheet-macOS-VST3.zip"
+            ditto -c -k --keepParent AU/HolySheet.component "$GITHUB_WORKSPACE/HolySheet-macOS-AU.zip"
+            ditto -c -k --keepParent LV2/HolySheet.lv2 "$GITHUB_WORKSPACE/HolySheet-macOS-LV2.zip"
+          else
+            (cd VST3 && zip -qr "$GITHUB_WORKSPACE/HolySheet-Linux-VST3.zip" HolySheet.vst3)
+            (cd LV2 && zip -qr "$GITHUB_WORKSPACE/HolySheet-Linux-LV2.zip" HolySheet.lv2)
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HolySheet-${{ matrix.name }}
+          path: HolySheet-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" HolySheet-*.zip --repo "$GITHUB_REPOSITORY" --title "HolySheet $GITHUB_REF_NAME" --generate-notes
