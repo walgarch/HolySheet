@@ -5,7 +5,7 @@
 class HolySheetProcessor;
 
 class HolySheetEditor : public juce::AudioProcessorEditor,
-                         public juce::AsyncUpdater
+                         private juce::Timer
 {
 public:
     explicit HolySheetEditor(HolySheetProcessor&);
@@ -18,12 +18,13 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
     void mouseExit(const juce::MouseEvent&) override;
 
-    void handleAsyncUpdate() override;
-
 private:
+    void timerCallback() override;
+
     HolySheetProcessor& processor;
     StaffRenderer staffRenderer;
     int hoveredLinespace = -999;  // -999 = no hover
+    uint32_t lastDisplayVersion = 0;
 
     // Convert linespace to MIDI note (assumes C major, no accidentals from click)
     int linespaceToMidi(int linespace) const;

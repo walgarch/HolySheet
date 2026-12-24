@@ -1,5 +1,8 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <array>
+#include <atomic>
+#include <cstdint>
 #include <vector>
 #include <mutex>
 
@@ -14,7 +17,6 @@ struct PlacedNote
 {
     int midiNote;
     int velocity = 100;
-    bool pendingSend = false;  // Needs to be sent as MIDI output
 };
 
 class HolySheetProcessor : public juce::AudioProcessor
@@ -25,6 +27,7 @@ public:
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout&) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
@@ -41,25 +44,31 @@ public:
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
 
-    void getStateInformation(juce::MemoryBlock&) override {}
-    void setStateInformation(const void*, int) override {}
+    void getStateInformation(juce::MemoryBlock&) override;
+    void setStateInformation(const void*, int) override;
 
-    // Thread-safe access to held notes (from incoming MIDI)
     std::vector<HeldNote> getHeldNotes() const;
-
-    // Thread-safe access to placed notes (user-edited on staff)
     std::vector<PlacedNote> getPlacedNotes() const;
 
-    // Called from the editor when user places/removes a note
+    uint32_t getDisplayVersion() const { return displayVersion.load(std::memory_order_relaxed); }
+
     void addPlacedNote(int midiNote);
     void removePlacedNote(int midiNote);
     void clearPlacedNotes();
 
 private:
-    std::vector<HeldNote> heldNotes;
+    std::array<std::atomic<uint16_t>, 128> heldChannels {};
+    std::array<std::atomic<uint8_t>, 128> heldVelocity {};
+    std::atomic<uint32_t> displayVersion { 0 };
+
     std::vector<PlacedNote> placedNotes;
-    std::vector<PlacedNote> notesToSend;  // Queue for MIDI output
+    std::vector<int> notesToSend;
     mutable std::mutex notesMutex;
+
+    std::array<int, 128> pendingNoteOff;
+    double currentSampleRate = 44100.0;
+
+    void clearHeldNotes();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HolySheetProcessor)
 };

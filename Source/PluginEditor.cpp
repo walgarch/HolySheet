@@ -7,6 +7,7 @@ HolySheetEditor::HolySheetEditor(HolySheetProcessor& p)
     setSize(700, 350);
     setResizable(true, true);
     setResizeLimits(500, 250, 1400, 700);
+    startTimerHz(30);
 }
 
 void HolySheetEditor::paint(juce::Graphics& g)
@@ -18,7 +19,7 @@ void HolySheetEditor::paint(juce::Graphics& g)
     // Title and instructions
     g.setColour(juce::Colours::white.withAlpha(0.3f));
     g.setFont(juce::FontOptions(11.0f));
-    g.drawText("HolySheet v0.2  |  Click staff to place notes  |  Right-click to remove",
+    g.drawText("HolySheet v" JucePlugin_VersionString "  |  Click staff to place notes  |  Right-click to remove",
                getLocalBounds().removeFromBottom(18),
                juce::Justification::centredRight, false);
 }
@@ -85,9 +86,14 @@ void HolySheetEditor::mouseExit(const juce::MouseEvent&)
     repaint();
 }
 
-void HolySheetEditor::handleAsyncUpdate()
+void HolySheetEditor::timerCallback()
 {
-    repaint();
+    auto version = processor.getDisplayVersion();
+    if (version != lastDisplayVersion)
+    {
+        lastDisplayVersion = version;
+        repaint();
+    }
 }
 
 int HolySheetEditor::linespaceToMidi(int linespace) const
