@@ -7,19 +7,38 @@ Built for FL Studio. No more exporting from MuseScore. Write music where you mak
 ## What it does
 
 - **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
-- **Play notes** from the piano roll — they appear as notation on a treble clef staff
+- **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a treble clef staff
+- **Click the staff** to write a note (cyan). It's sent out as MIDI and saved with your project. Click it again or right-click to remove it
 - **Sharps** are displayed in orange next to the note
 - **Note names** (C4, F#5, etc.) shown below the staff
 - **Ledger lines** drawn automatically for notes above or below the staff
 - **Resizable** plugin window
 
+## Install
+
+Download the zip for your platform from the [releases page](../../releases), unzip it, and copy the plugin into your plugin folder:
+
+| Format | Windows | macOS | Linux |
+|---|---|---|---|
+| VST3 | `C:\Program Files\Common Files\VST3\` | `~/Library/Audio/Plug-Ins/VST3/` | `~/.vst3/` |
+| AU | | `~/Library/Audio/Plug-Ins/Components/` | |
+| LV2 | `%APPDATA%\LV2\` | `~/Library/Audio/Plug-Ins/LV2/` | `~/.lv2/` |
+
+Then rescan plugins in your DAW.
+
+The macOS builds are not notarized: after copying, run `xattr -dr com.apple.quarantine <plugin path>` before rescanning.
+
 ## Building from source
 
 ### Prerequisites
 
-- **Windows 10/11**
-- **Visual Studio 2022** (Community is fine) with the **"Desktop development with C++"** workload
 - **CMake** 3.22+
+- **Windows:** Visual Studio 2022 or newer (Community is fine) with the **"Desktop development with C++"** workload
+- **macOS:** Xcode
+- **Linux:** a C++17 compiler and the JUCE dependencies:
+  ```bash
+  sudo apt install libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libgl1-mesa-dev
+  ```
 
 ### Clone
 
@@ -36,50 +55,37 @@ git submodule update --init
 ### Build
 
 ```bash
-cmake -B build -G "Visual Studio 17 2022"
+cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-The VST3 bundle will be at:
-```
-build/HolySheet_artefacts/Release/VST3/HolySheet.vst3
-```
+The plugins end up in `build/HolySheet_artefacts/Release/`:
 
-### Install
+- `VST3/HolySheet.vst3`
+- `AU/HolySheet.component` (macOS only)
+- `LV2/HolySheet.lv2`
 
-Copy the `HolySheet.vst3` folder to:
-```
-C:\Program Files\Common Files\VST3\
-```
+## Releases
 
-Then rescan plugins in your DAW.
-
-Prebuilt Windows, macOS and Linux builds are attached to each [release](../../releases).
-
-| Format | Windows | macOS | Linux |
-|---|---|---|---|
-| VST3 | `C:\Program Files\Common Files\VST3\` | `~/Library/Audio/Plug-Ins/VST3/` | `~/.vst3/` |
-| AU | | `~/Library/Audio/Plug-Ins/Components/` | |
-| LV2 | `%APPDATA%\LV2\` | `~/Library/Audio/Plug-Ins/LV2/` | `~/.lv2/` |
-
-The macOS builds are not notarized: after copying, run `xattr -dr com.apple.quarantine <plugin path>` before rescanning.
+GitHub Actions builds every push on Windows, macOS and Linux and validates each plugin with [pluginval](https://github.com/Tracktion/pluginval) (plus `auval` for the AU). Pushing a tag such as `v0.3.0` also publishes a GitHub release with the zipped plugins attached. Bump `VERSION` in `CMakeLists.txt` first: the plugin window shows it.
 
 ## Project structure
 
 ```
 HolySheet/
-├── CMakeLists.txt             # Build configuration
+├── CMakeLists.txt             # Build configuration, plugin formats and version
+├── .github/workflows/build.yml  # CI builds, pluginval, tagged releases
 ├── JUCE/                      # JUCE framework (git submodule)
 └── Source/
     ├── NoteMapper.h           # MIDI note number → staff position + accidental
-    ├── PluginProcessor.h/cpp  # MIDI input handling, note tracking
-    ├── PluginEditor.h/cpp     # Plugin window, repaint scheduling
+    ├── PluginProcessor.h/cpp  # MIDI in/out, held and placed notes, saved state
+    ├── PluginEditor.h/cpp     # Plugin window, mouse editing, repaint timer
     └── StaffRenderer.h/cpp    # Staff drawing, clef, noteheads, ledger lines
 ```
 
 ## Roadmap
 
-- [ ] Note editing (click staff to place notes, push to piano roll)
+- [x] Note editing (click staff to place notes, push to piano roll)
 - [ ] Bass clef / grand staff
 - [ ] Key signature support
 - [ ] Rhythm and duration display
