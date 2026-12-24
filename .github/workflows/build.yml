@@ -19,7 +19,7 @@ jobs:
           - os: windows-latest
             name: Windows
             pluginval: pluginval_Windows.zip
-          - os: macos-latest
+          - os: macos-15-intel
             name: macOS
             pluginval: pluginval_macOS.zip
           - os: ubuntu-22.04
