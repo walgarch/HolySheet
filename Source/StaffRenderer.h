@@ -26,14 +26,16 @@ public:
 
 private:
     static constexpr float noteRadius = 5.5f;
+    static constexpr float staffGap = staffLineSpacing * 2.0f;
     static constexpr float sharpOffsetX = -16.0f;
     static constexpr float noteAreaStartX = 80.0f;
 
     void drawStaffLines(juce::Graphics& g, juce::Rectangle<int> bounds, float staffTop);
-    void drawClef(juce::Graphics& g, float x, float staffTop);
+    void drawClefs(juce::Graphics& g, float x, float staffTop);
     void drawNote(juce::Graphics& g, float centerX, float staffTop,
                   const StaffNote& note, juce::Colour colour);
-    void drawLedgerLines(juce::Graphics& g, float centerX, float staffTop, int linespace);
+    void drawLedgerLines(juce::Graphics& g, float centerX, float staffTop, int linespace,
+                         juce::Colour colour);
     void drawHoverGhost(juce::Graphics& g, float staffTop, int linespace,
                         juce::Rectangle<int> bounds);
     void drawNoteLabel(juce::Graphics& g, float centerX, float staffTop,

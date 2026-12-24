@@ -7,7 +7,7 @@ Built for FL Studio. No more exporting from MuseScore. Write music where you mak
 ## What it does
 
 - **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
-- **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a treble clef staff
+- **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a grand staff (treble and bass clef)
 - **Click the staff** to write a note (cyan). It's sent out as MIDI and saved with your project. Click it again or right-click to remove it
 - **Sharps** are displayed in orange next to the note
 - **Note names** (C4, F#5, etc.) shown below the staff
@@ -80,13 +80,13 @@ HolySheet/
     ├── NoteMapper.h           # MIDI note number → staff position + accidental
     ├── PluginProcessor.h/cpp  # MIDI in/out, held and placed notes, saved state
     ├── PluginEditor.h/cpp     # Plugin window, mouse editing, repaint timer
-    └── StaffRenderer.h/cpp    # Staff drawing, clef, noteheads, ledger lines
+    └── StaffRenderer.h/cpp    # Grand staff drawing, clefs, noteheads, ledger lines
 ```
 
 ## Roadmap
 
 - [x] Note editing (click staff to place notes, push to piano roll)
-- [ ] Bass clef / grand staff
+- [x] Bass clef / grand staff
 - [ ] Key signature support
 - [ ] Rhythm and duration display
 - [ ] Playback cursor synced to DAW transport

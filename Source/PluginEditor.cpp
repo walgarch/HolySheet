@@ -4,9 +4,9 @@
 HolySheetEditor::HolySheetEditor(HolySheetProcessor& p)
     : AudioProcessorEditor(&p), processor(p)
 {
-    setSize(700, 350);
+    setSize(700, 400);
     setResizable(true, true);
-    setResizeLimits(500, 250, 1400, 700);
+    setResizeLimits(500, 320, 1400, 800);
     startTimerHz(30);
 }
 
@@ -33,8 +33,7 @@ void HolySheetEditor::mouseMove(const juce::MouseEvent& event)
     float staffTop = staffRenderer.getStaffTop(getLocalBounds());
     int ls = staffRenderer.yToLinespace(staffTop, (float)event.y);
 
-    // Clamp to reasonable range (A2 to C7 ish)
-    if (ls < -8 || ls > 18)
+    if (ls < -18 || ls > 18)
         ls = -999;
 
     if (ls != hoveredLinespace)
