@@ -13,7 +13,7 @@ StaffRenderer::StaffRenderer()
 void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
                           const std::vector<HeldNote>& liveNotes,
                           const std::vector<PlacedNote>& placedNotes,
-                          int hoveredLinespace, KeySignature key)
+                          int hoveredLinespace, KeySignature key, const CapturedRhythm& rhythm)
 {
     g.fillAll(juce::Colour(30, 30, 35));
 
@@ -64,7 +64,45 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     for (const auto& n : liveNotes) live.push_back(n.midiNote);
 
     drawGroup(placed, bounds.getX() + placedStart, 1.0f, juce::Colour(0, 200, 220));
-    drawGroup(live, bounds.getRight() - 30.0f, -1.0f, juce::Colours::white);
+    if (!rhythm.playing && (rhythm.count == 0 || !liveNotes.empty()))
+    {
+        drawGroup(live, bounds.getRight() - 30.0f, -1.0f, juce::Colours::white);
+        return;
+    }
+
+    const float left = bounds.getX() + placedStart + groupWidth;
+    const float right = bounds.getRight() - 18.0f;
+    const double length = rhythm.barLength();
+    const double firstBar = rhythm.barStart - length;
+    auto xAt = [&](double beat)
+    {
+        return left + (right - left) * (float)((beat - firstBar) / (2.0 * length));
+    };
+
+    g.setColour(juce::Colours::white.withAlpha(0.55f));
+    for (double bar : { firstBar, rhythm.barStart, rhythm.barStart + length })
+        g.drawVerticalLine((int)xAt(bar), staffTop, linespaceToY(staffTop, -10));
+
+    auto meter = juce::String(rhythm.numerator) + "/" + juce::String(rhythm.denominator);
+    g.setFont(juce::FontOptions(13.0f));
+    g.drawText(meter + "  |  " + juce::String(rhythm.bpm, 1) + " BPM",
+               bounds.reduced(12, 8).removeFromTop(18), juce::Justification::centredRight);
+
+    for (size_t i = 0; i < rhythm.count; ++i)
+    {
+        const auto& span = rhythm.notes[i];
+        double end = span.held ? rhythm.playPosition : span.end;
+        if (end <= firstBar || span.start >= rhythm.barStart + length)
+            continue;
+
+        auto note = spellNote(span.pitch, key);
+        float x = xAt(std::max(firstBar, span.start));
+        float y = linespaceToY(staffTop, note.linespace);
+        g.setColour(juce::Colours::white.withAlpha(0.45f));
+        g.drawLine(x, y, xAt(std::min(rhythm.barStart + length, end)), y, 2.0f);
+        if (span.start >= firstBar)
+            drawNote(g, x, staffTop, note, juce::Colours::white, key);
+    }
 }
 
 void StaffRenderer::drawStaffLines(juce::Graphics& g, juce::Rectangle<int> bounds, float staffTop)

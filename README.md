@@ -8,6 +8,7 @@ Built for FL Studio. No more exporting from MuseScore. Write music where you mak
 
 - **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
 - **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a grand staff (treble and bass clef)
+- **Follow the rhythm during playback.** When the host provides tempo, meter and beat position, HolySheet shows the current and previous bars on the right. Each notehead marks an onset, and the line after it shows how long the key was held. The view keeps the latest 256 note events for inspection after stopping and starts fresh on replay, seeks and meter changes. It does not save this history with the project.
 - **Click the staff** to write a note (cyan). It's sent out as MIDI and saved with your project. Click it again or right-click to remove it
 - **Estimated key** comes from recent incoming MIDI notes. The key signature appears on both staves, and accidentals outside it appear in orange. Sparse or ambiguous input may leave the key undetermined or produce a different estimate than expected.
 - **Note names** (C4, F#5, etc.) shown below the staff
@@ -88,7 +89,7 @@ HolySheet/
 - [x] Note editing (click staff to place notes, push to piano roll)
 - [x] Bass clef / grand staff
 - [x] Automatic key signature estimation from incoming MIDI
-- [ ] Rhythm and duration display
+- [x] Rhythm and duration display using host tempo and meter
 - [ ] Playback cursor synced to DAW transport
 - [ ] Beam grouping and stem direction
 - [ ] Dynamic markings

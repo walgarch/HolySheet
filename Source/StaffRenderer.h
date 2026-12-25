@@ -5,6 +5,7 @@
 
 struct HeldNote;
 struct PlacedNote;
+struct CapturedRhythm;
 
 class StaffRenderer
 {
@@ -14,7 +15,7 @@ public:
     void draw(juce::Graphics& g, juce::Rectangle<int> bounds,
               const std::vector<HeldNote>& liveNotes,
               const std::vector<PlacedNote>& placedNotes,
-              int hoveredLinespace, KeySignature key);
+              int hoveredLinespace, KeySignature key, const CapturedRhythm& rhythm);
 
     // Convert a mouse Y position to a staff linespace
     int yToLinespace(float staffTop, float y) const;

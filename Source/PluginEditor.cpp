@@ -15,7 +15,8 @@ void HolySheetEditor::paint(juce::Graphics& g)
     auto liveNotes = processor.getHeldNotes();
     auto placedNotes = processor.getPlacedNotes();
     auto key = processor.getKey();
-    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace, key.value_or(KeySignature {}));
+    auto rhythm = processor.getRhythm();
+    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace, key.value_or(KeySignature {}), rhythm);
 
     juce::String keyText = "Key: listening";
     if (key)
