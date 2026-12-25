@@ -68,7 +68,7 @@ The plugins end up in `build/HolySheet_artefacts/Release/`:
 
 ## Releases
 
-GitHub Actions builds on Windows, macOS and Linux for pull requests, pushes to `master`, and version tags. It runs [pluginval](https://github.com/Tracktion/pluginval) on VST3 and AU, and `auval` on AU. It builds and packages LV2 without running a validator on it. A successful `v*` tag build publishes a GitHub release with the zipped plugins. Set `VERSION` in `CMakeLists.txt` before tagging: the plugin window shows it.
+GitHub Actions builds on Windows, macOS and Linux for pull requests, pushes to `master`, and version tags. It runs [pluginval](https://github.com/Tracktion/pluginval) on VST3 and AU, and `auval` on AU. It builds and packages LV2 without running a validator on it. To publish, set `VERSION` in `CMakeLists.txt` and merge the change before pushing a `v*` tag for a commit on `master`. The workflow publishes the zipped plugins after validation.
 
 ## Project structure
 

@@ -8,10 +8,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    name: build (${{ matrix.os }}, ${{ matrix.name }}, ${{ matrix.pluginval }})
     strategy:
       fail-fast: false
       matrix:
@@ -19,17 +20,21 @@ jobs:
           - os: windows-latest
             name: Windows
             pluginval: pluginval_Windows.zip
+            pluginval_sha256: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab
           - os: macos-15-intel
             name: macOS
             pluginval: pluginval_macOS.zip
+            pluginval_sha256: 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f
           - os: ubuntu-22.04
             name: Linux
             pluginval: pluginval_Linux.zip
+            pluginval_sha256: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -46,8 +51,16 @@ jobs:
 
       - name: Validate with pluginval
         shell: bash
+        env:
+          PLUGINVAL_ARCHIVE: ${{ matrix.pluginval }}
+          PLUGINVAL_SHA256: ${{ matrix.pluginval_sha256 }}
         run: |
-          curl -sL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/${{ matrix.pluginval }}
+          curl --fail --silent --show-error --location -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/$PLUGINVAL_ARCHIVE"
+          if [ "$RUNNER_OS" = macOS ]; then
+            printf '%s  pluginval.zip\n' "$PLUGINVAL_SHA256" | shasum -a 256 --check
+          else
+            printf '%s  pluginval.zip\n' "$PLUGINVAL_SHA256" | sha256sum --check
+          fi
           if [ "$RUNNER_OS" = Windows ]; then 7z x -y pluginval.zip > /dev/null; else unzip -q pluginval.zip; fi
           case "$RUNNER_OS" in
             Windows) PV=./pluginval.exe ;;
@@ -79,20 +92,29 @@ jobs:
             (cd LV2 && zip -qr "$GITHUB_WORKSPACE/HolySheet-Linux-LV2.zip" HolySheet.lv2)
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: HolySheet-${{ matrix.name }}
           path: HolySheet-*.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/master
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require the tagged commit to be on master
+        run: git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           merge-multiple: true
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" HolySheet-*.zip --repo "$GITHUB_REPOSITORY" --title "HolySheet $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" HolySheet-*.zip --verify-tag --repo "$GITHUB_REPOSITORY" --title "HolySheet $GITHUB_REF_NAME" --generate-notes
