@@ -8,10 +8,10 @@ Built for FL Studio. No more exporting from MuseScore. Write music where you mak
 
 - **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
 - **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a grand staff (treble and bass clef)
-- **Follow the rhythm during playback.** When the host provides tempo, meter and beat position, HolySheet shows the current and previous bars on the right. Each notehead marks an onset, and the line after it shows how long the key was held. The view keeps the latest 256 note events for inspection after stopping and starts fresh on replay, seeks and meter changes. It does not save this history with the project.
-- **Click the staff** to write a note (cyan). It's sent out as MIDI and saved with your project. Click it again or right-click to remove it
+- **Follow the rhythm during playback.** When the host provides tempo, meter and beat position, HolySheet shows the current and previous bars on the right. Each notehead marks an onset, and the line after it shows how long the key was held. The view keeps up to 256 notes for inspection after stopping and starts fresh on replay, seeks and meter changes. It does not save this history with the project.
+- **Click the staff** to write a note (cyan). HolySheet emits MIDI that you can route or record in hosts that support plugin MIDI output. It saves the note with the project and does not edit the DAW's piano roll directly. Click it again or right-click to remove it.
 - **Estimated key** comes from recent incoming MIDI notes. The key signature appears on both staves, and accidentals outside it appear in orange. Sparse or ambiguous input may leave the key undetermined or produce a different estimate than expected.
-- **Note names** (C4, F#5, etc.) shown below the staff
+- **Note names** (C4, F♯5, etc.) appear below clicked notes and live notes outside the rhythm view.
 - **Ledger lines** drawn automatically for notes above or below the staff
 - **Resizable** plugin window
 
@@ -44,7 +44,7 @@ The macOS builds are not notarized: after copying, run `xattr -dr com.apple.quar
 ### Clone
 
 ```bash
-git clone --recurse-submodules https://github.com/YesImLocked/HolySheet.git
+git clone --recurse-submodules https://github.com/walgarch/HolySheet.git
 cd HolySheet
 ```
 
@@ -68,7 +68,7 @@ The plugins end up in `build/HolySheet_artefacts/Release/`:
 
 ## Releases
 
-GitHub Actions builds every push on Windows, macOS and Linux and validates each plugin with [pluginval](https://github.com/Tracktion/pluginval) (plus `auval` for the AU). Pushing a tag such as `v0.3.0` also publishes a GitHub release with the zipped plugins attached. Bump `VERSION` in `CMakeLists.txt` first: the plugin window shows it.
+GitHub Actions builds on Windows, macOS and Linux for pull requests, pushes to `master`, and version tags. It runs [pluginval](https://github.com/Tracktion/pluginval) on VST3 and AU, and `auval` on AU. It builds and packages LV2 without running a validator on it. A successful `v*` tag build publishes a GitHub release with the zipped plugins. Set `VERSION` in `CMakeLists.txt` before tagging: the plugin window shows it.
 
 ## Project structure
 
@@ -78,15 +78,15 @@ HolySheet/
 ├── .github/workflows/build.yml  # CI builds, pluginval, tagged releases
 ├── JUCE/                      # JUCE framework (git submodule)
 └── Source/
-    ├── NoteMapper.h           # MIDI note number → staff position + accidental
-    ├── PluginProcessor.h/cpp  # MIDI in/out, held and placed notes, saved state
+    ├── NoteMapper.h           # Key estimation, note spelling, staff positions
+    ├── PluginProcessor.h/cpp  # MIDI in/out, transport capture, saved state
     ├── PluginEditor.h/cpp     # Plugin window, mouse editing, repaint timer
     └── StaffRenderer.h/cpp    # Grand staff drawing, clefs, noteheads, ledger lines
 ```
 
 ## Roadmap
 
-- [x] Note editing (click staff to place notes, push to piano roll)
+- [x] Staff note editing and routed MIDI output (no direct piano-roll editing)
 - [x] Bass clef / grand staff
 - [x] Automatic key signature estimation from incoming MIDI
 - [x] Rhythm and duration display using host tempo and meter
@@ -96,4 +96,4 @@ HolySheet/
 
 ## License
 
-MIT
+The upstream README identifies HolySheet as MIT; the repository does not include a standalone MIT license file. JUCE is a separate dependency offered under AGPLv3 or the commercial JUCE licence. See [JUCE's license](https://github.com/juce-framework/JUCE/blob/501c07674e1ad693085a7e7c398f205c2677f5da/LICENSE.md) before distributing a build.
