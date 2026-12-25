@@ -4,9 +4,9 @@
 HolySheetEditor::HolySheetEditor(HolySheetProcessor& p)
     : AudioProcessorEditor(&p), processor(p)
 {
-    setSize(700, 350);
+    setSize(700, 400);
     setResizable(true, true);
-    setResizeLimits(500, 250, 1400, 700);
+    setResizeLimits(500, 320, 1400, 800);
     startTimerHz(30);
 }
 
@@ -14,7 +14,22 @@ void HolySheetEditor::paint(juce::Graphics& g)
 {
     auto liveNotes = processor.getHeldNotes();
     auto placedNotes = processor.getPlacedNotes();
-    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace);
+    auto key = processor.getKey();
+    auto rhythm = processor.getRhythm();
+    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace, key.value_or(KeySignature {}), rhythm);
+
+    juce::String keyText = "Key: listening";
+    if (key)
+    {
+        auto tonic = spellNote((majorTonic(*key) + (key->minor ? 9 : 0)) % 12, *key);
+        keyText = "Estimated key: " + juce::String::charToString("CDEFGAB"[tonic.letter]);
+        if (tonic.alteration != 0)
+            keyText += juce::String::fromUTF8(tonic.alteration > 0 ? "\xe2\x99\xaf" : "\xe2\x99\xad");
+        keyText += key->minor ? " minor" : " major";
+    }
+    g.setColour(juce::Colours::white.withAlpha(0.75f));
+    g.setFont(juce::FontOptions(13.0f));
+    g.drawText(keyText, getLocalBounds().reduced(12, 8).removeFromTop(18), juce::Justification::centredLeft);
 
     // Title and instructions
     g.setColour(juce::Colours::white.withAlpha(0.3f));
@@ -33,8 +48,7 @@ void HolySheetEditor::mouseMove(const juce::MouseEvent& event)
     float staffTop = staffRenderer.getStaffTop(getLocalBounds());
     int ls = staffRenderer.yToLinespace(staffTop, (float)event.y);
 
-    // Clamp to reasonable range (A2 to C7 ish)
-    if (ls < -8 || ls > 18)
+    if (ls < -18 || ls > 18)
         ls = -999;
 
     if (ls != hoveredLinespace)
