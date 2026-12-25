@@ -92,7 +92,7 @@ HolySheet/
 - [x] Rhythm and duration display using host tempo and meter
 - [x] Playback cursor synced to DAW transport (hidden when stopped)
 - [ ] Beam grouping and stem direction
-- [ ] Dynamic markings
+- [x] MIDI velocity shown as *ppp*, *pp*, *p*, *mp*, *mf*, *f*, *ff* or *fff* in the captured bars. These use fixed velocity bands, show once per change, and use the highest velocity for a simultaneous chord. They're estimates of playing emphasis, not measured loudness.
 
 ## License
 

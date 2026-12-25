@@ -95,6 +95,7 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     g.drawText(meter + "  |  " + juce::String(rhythm.bpm, 1) + " BPM",
                bounds.reduced(12, 8).removeFromTop(18), juce::Justification::centredRight);
 
+    std::vector<std::pair<double, int>> onsets;
     for (size_t i = 0; i < rhythm.count; ++i)
     {
         const auto& span = rhythm.notes[i];
@@ -108,7 +109,31 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
         g.setColour(juce::Colours::white.withAlpha(0.45f));
         g.drawLine(x, y, xAt(std::min(rhythm.barStart + length, end)), y, 2.0f);
         if (span.start >= firstBar)
+        {
             drawNote(g, x, staffTop, note, juce::Colours::white, key);
+            onsets.emplace_back(span.start, span.velocity);
+        }
+    }
+
+    std::sort(onsets.begin(), onsets.end());
+    const std::array<const char*, 8> markings { "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff" };
+    g.setColour(juce::Colours::white.withAlpha(0.85f));
+    g.setFont(juce::FontOptions(14.0f).withStyle("Italic"));
+    int previousDynamic = -1;
+    for (size_t i = 0; i < onsets.size();)
+    {
+        double start = onsets[i].first;
+        int velocity = onsets[i++].second;
+        while (i < onsets.size() && onsets[i].first - start < 0.000001)
+            velocity = std::max(velocity, onsets[i++].second);
+
+        int dynamic = velocity / 16;
+        if (dynamic == previousDynamic)
+            continue;
+
+        g.drawText(markings[(size_t)dynamic], (int)xAt(start) - 14, bounds.getBottom() - 58,
+                   28, 20, juce::Justification::centred);
+        previousDynamic = dynamic;
     }
 }
 
