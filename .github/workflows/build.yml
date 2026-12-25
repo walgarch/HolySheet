@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: build (${{ matrix.os }}, ${{ matrix.name }}, ${{ matrix.pluginval }})
     strategy:
       fail-fast: false
       matrix:
