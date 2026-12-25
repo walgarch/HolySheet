@@ -100,4 +100,16 @@ HolySheet/
 
 This fork's changes and its combined HolySheet and JUCE plugin use the [GNU Affero General Public License, version 3](LICENSE). JUCE and its bundled dependencies retain their own notices; see [JUCE's license](JUCE/LICENSE.md).
 
-This fork modifies [YesImLocked/HolySheet](https://github.com/YesImLocked/HolySheet). Changes through 25 December 2026 include editable staff notes, MIDI routing, a grand staff, key estimation, rhythm and dynamics display, and build and release workflows. The upstream README identifies its version as MIT and does not include the full MIT notice. This fork's AGPL notice does not replace or supply any upstream grant.
+This fork modifies [YesImLocked/HolySheet](https://github.com/YesImLocked/HolySheet). Changes through 25 December 2026 include editable staff notes, MIDI routing, a grand staff, key estimation, rhythm and dynamics display, and build and release workflows.
+
+### MIT license for upstream HolySheet
+
+The [upstream README](https://github.com/YesImLocked/HolySheet#license) identifies its version as MIT. Upstream does not supply a copyright notice, so the [standard MIT license text](https://opensource.org/license/mit) is reproduced below with its original placeholders. It does not change the license of this fork's combined plugin.
+
+> Copyright &lt;YEAR&gt; &lt;COPYRIGHT HOLDER&gt;
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
