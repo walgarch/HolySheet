@@ -53,6 +53,8 @@ If you already cloned without `--recurse-submodules`:
 git submodule update --init
 ```
 
+To rebuild a packaged release, extract `HolySheet-Source.zip` from its release assets and run the build commands below from `HolySheet-source`. This archive includes the matching JUCE source; GitHub's automatic source archives do not.
+
 ### Build
 
 ```bash
@@ -68,7 +70,7 @@ The plugins end up in `build/HolySheet_artefacts/Release/`:
 
 ## Releases
 
-GitHub Actions builds on Windows, macOS and Linux for pull requests, pushes to `master`, and version tags. It runs [pluginval](https://github.com/Tracktion/pluginval) on VST3 and AU, and `auval` on AU. It builds and packages LV2 without running a validator on it. To publish, set `VERSION` in `CMakeLists.txt` and merge the change before pushing a `v*` tag for a commit on `master`. The workflow publishes the zipped plugins after validation.
+GitHub Actions builds on Windows, macOS and Linux for pull requests, pushes to `master`, and version tags. It runs [pluginval](https://github.com/Tracktion/pluginval) on VST3 and AU, and `auval` on AU. It builds and packages LV2 without running a validator on it. Before tagging a release, confirm the right to redistribute the upstream code and retain its license notices. Set `VERSION` in `CMakeLists.txt` and merge the change before pushing a `v*` tag for a commit on `master`. The workflow publishes the zipped plugins with `HolySheet-Source.zip` after validation.
 
 ## Project structure
 
@@ -96,4 +98,6 @@ HolySheet/
 
 ## License
 
-The upstream README identifies HolySheet as MIT; the repository does not include a standalone MIT license file. JUCE is a separate dependency offered under AGPLv3 or the commercial JUCE licence. See [JUCE's license](https://github.com/juce-framework/JUCE/blob/501c07674e1ad693085a7e7c398f205c2677f5da/LICENSE.md) before distributing a build.
+This fork's changes and its combined HolySheet and JUCE plugin use the [GNU Affero General Public License, version 3](LICENSE). JUCE and its bundled dependencies retain their own notices; see [JUCE's license](JUCE/LICENSE.md).
+
+This fork modifies [YesImLocked/HolySheet](https://github.com/YesImLocked/HolySheet). Changes through 25 December 2026 include editable staff notes, MIDI routing, a grand staff, key estimation, rhythm and dynamics display, and build and release workflows. The upstream README identifies its version as MIT and does not include the full MIT notice. This fork's AGPL notice does not replace or supply any upstream grant.

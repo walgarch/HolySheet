@@ -92,6 +92,36 @@ jobs:
             (cd LV2 && zip -qr "$GITHUB_WORKSPACE/HolySheet-Linux-LV2.zip" HolySheet.lv2)
           fi
 
+          cd "$GITHUB_WORKSPACE"
+          notices=$(mktemp -d)
+          cp LICENSE README.md "$notices/"
+          mkdir "$notices/JUCE"
+          git -C JUCE archive "$(git rev-parse HEAD:JUCE)" LICENSE.md \
+            modules/juce_audio_formats/codecs/{flac/Flac\ Licence.txt,oggvorbis/Ogg\ Vorbis\ Licence.txt} \
+            modules/juce_audio_plugin_client/AU/AudioUnitSDK/LICENSE.txt \
+            modules/juce_audio_processors_headless/format_types/{LV2_SDK/lv2/COPYING,VST3_SDK/LICENSE.txt,pslextensions/ipslcontextinfo.h} \
+            modules/juce_core/zip/zlib/README \
+            modules/juce_graphics/{fonts/harfbuzz/COPYING,image_formats/jpglib/README,image_formats/pnglib/LICENSE,unicode/sheenbidi/LICENSE} \
+            modules/juce_javascript/choc/{LICENSE.md,javascript/choc_javascript_QuickJS.h} \
+            modules/juce_opengl/opengl/juce_gl.h | tar -x -C "$notices/JUCE"
+          for archive in "$GITHUB_WORKSPACE"/HolySheet-*.zip; do
+            if [ "$RUNNER_OS" = Windows ]; then
+              (cd "$notices" && 7z a "$archive" LICENSE README.md JUCE)
+            else
+              (cd "$notices" && zip -qr "$archive" LICENSE README.md JUCE)
+            fi
+          done
+
+      - name: Package corresponding source
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          staging=$(mktemp -d)
+          mkdir -p "$staging/HolySheet-source/JUCE"
+          git archive HEAD | tar -x -C "$staging/HolySheet-source"
+          git -C JUCE archive "$(git rev-parse HEAD:JUCE)" | tar -x -C "$staging/HolySheet-source/JUCE"
+          (cd "$staging" && zip -qr "$GITHUB_WORKSPACE/HolySheet-Source.zip" HolySheet-source)
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: HolySheet-${{ matrix.name }}
@@ -117,4 +147,8 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" HolySheet-*.zip --verify-tag --repo "$GITHUB_REPOSITORY" --title "HolySheet $GITHUB_REF_NAME" --generate-notes
+        run: |
+          test -s HolySheet-Source.zip
+          gh release create "$GITHUB_REF_NAME" HolySheet-*.zip --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "HolySheet $GITHUB_REF_NAME" --generate-notes \
+            --notes 'Download `HolySheet-Source.zip` from the assets below for the corresponding source, including JUCE and build instructions. The combined plugin is distributed under the GNU AGPL v3.'
