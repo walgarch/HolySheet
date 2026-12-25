@@ -91,7 +91,7 @@ HolySheet/
 - [x] Automatic key signature estimation from incoming MIDI
 - [x] Rhythm and duration display using host tempo and meter
 - [x] Playback cursor synced to DAW transport (hidden when stopped)
-- [ ] Beam grouping and stem direction
+- [x] Stems, flags and simple beams for captured notes. Note shapes approximate the played duration; matching short notes can share a beam within a beat. This view does not engrave ties, tuplets or separate voices.
 - [x] MIDI velocity shown as *ppp*, *pp*, *p*, *mp*, *mf*, *f*, *ff* or *fff* in the captured bars. These use fixed velocity bands, show once per change, and use the highest velocity for a simultaneous chord. They're estimates of playing emphasis, not measured loudness.
 
 ## License

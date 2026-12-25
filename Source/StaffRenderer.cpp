@@ -54,7 +54,7 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
             size_t index = direction > 0 ? i : midiNotes.size() - 1 - i;
             float x = startX + direction * (float)i * spacing;
             auto staffNote = spellNote(midiNotes[index], key);
-            drawNote(g, x, staffTop, staffNote, colour, key);
+            drawNote(g, x, staffTop, staffNote, colour, keyAlteration(key, staffNote.letter));
             drawNoteLabel(g, x, staffTop, staffNote, colour.withAlpha(0.6f));
         }
     };
@@ -95,13 +95,30 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     g.drawText(meter + "  |  " + juce::String(rhythm.bpm, 1) + " BPM",
                bounds.reduced(12, 8).removeFromTop(18), juce::Justification::centredRight);
 
+    struct Stem
+    {
+        double start;
+        double end;
+        float x;
+        float y;
+        int flags;
+    };
+    std::array<std::vector<Stem>, 2> stems;
     std::vector<std::pair<double, int>> onsets;
+    std::vector<const CapturedRhythm::Note*> visible;
     for (size_t i = 0; i < rhythm.count; ++i)
     {
         const auto& span = rhythm.notes[i];
+        if ((span.held ? rhythm.playPosition : span.end) > firstBar && span.start < rhythm.barStart + length)
+            visible.push_back(&span);
+    }
+    std::sort(visible.begin(), visible.end(), [](auto a, auto b) { return a->start < b->start; });
+
+    std::array<std::array<std::optional<int>, 130>, 2> measureAccidentals {};
+    for (const auto* item : visible)
+    {
+        const auto& span = *item;
         double end = span.held ? rhythm.playPosition : span.end;
-        if (end <= firstBar || span.start >= rhythm.barStart + length)
-            continue;
 
         auto note = spellNote(span.pitch, key);
         float x = xAt(std::max(firstBar, span.start));
@@ -110,12 +127,65 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
         g.drawLine(x, y, xAt(std::min(rhythm.barStart + length, end)), y, 2.0f);
         if (span.start >= firstBar)
         {
-            drawNote(g, x, staffTop, note, juce::Colours::white, key);
+            const double duration = end - span.start;
+            auto& prior = measureAccidentals[span.start < rhythm.barStart ? 0u : 1u][(size_t)(span.pitch + 1 - note.alteration)];
+            drawNote(g, x, staffTop, note, juce::Colours::white,
+                     prior.value_or(keyAlteration(key, note.letter)), !span.held && duration >= 1.5);
+            prior = note.alteration;
+            if (!span.held && duration < 3.0)
+                stems[note.linespace < 0 ? 1u : 0u].push_back({ span.start, end, x, y,
+                                                               duration < 0.375 ? 2 : duration < 0.75 ? 1 : 0 });
             onsets.emplace_back(span.start, span.velocity);
         }
     }
 
-    std::sort(onsets.begin(), onsets.end());
+    const bool compound = rhythm.denominator == 8 && rhythm.numerator > 3 && rhythm.numerator % 3 == 0;
+    const double beatGroup = (compound ? 3.0 : 1.0) * 4.0 / rhythm.denominator;
+    auto beamBeat = [&](double start) { return std::floor((start - firstBar + 0.000001) / beatGroup); };
+
+    g.setColour(juce::Colours::white);
+    for (size_t staff = 0; staff < stems.size(); ++staff)
+    {
+        auto& row = stems[staff];
+        const float middle = linespaceToY(staffTop, staff == 0 ? 6 : -6);
+        for (size_t first = 0; first < row.size();)
+        {
+            const auto& start = row[first];
+            size_t after = first + 1;
+            float high = start.y, low = start.y;
+            while (after < row.size() && start.flags > 0 && row[after].flags == start.flags
+                   && std::abs(beamBeat(row[after].start) - beamBeat(start.start)) < 0.5
+                   && row[after].start > row[after - 1].start + 0.000001
+                   && std::abs(row[after].start - row[after - 1].end) <= beatGroup / 4.0)
+            {
+                high = std::min(high, row[after].y);
+                low = std::max(low, row[after++].y);
+            }
+
+            const bool up = (high + low) / 2.0f > middle;
+            const float tip = up ? high - 24.0f : low + 24.0f;
+            const float side = up ? noteRadius - 1.0f : 1.0f - noteRadius;
+            for (size_t i = first; i < after; ++i)
+                g.drawLine(row[i].x + side, row[i].y, row[i].x + side, tip, 1.2f);
+
+            for (int i = 0; i < start.flags; ++i)
+            {
+                const float flagY = tip + (up ? 1.0f : -1.0f) * 4.0f * (float)i;
+                if (after > first + 1)
+                    g.drawLine(start.x + side, flagY, row[after - 1].x + side, flagY, 2.5f);
+                else
+                {
+                    juce::Path flag;
+                    flag.startNewSubPath(start.x + side, flagY);
+                    flag.quadraticTo(start.x + side + 2.0f, flagY + (up ? 6.0f : -6.0f),
+                                     start.x + side + 7.0f, flagY + (up ? 9.0f : -9.0f));
+                    g.strokePath(flag, juce::PathStrokeType(1.5f));
+                }
+            }
+            first = after;
+        }
+    }
+
     const std::array<const char*, 8> markings { "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff" };
     g.setColour(juce::Colours::white.withAlpha(0.85f));
     g.setFont(juce::FontOptions(14.0f).withStyle("Italic"));
@@ -177,7 +247,7 @@ void StaffRenderer::drawClefs(juce::Graphics& g, float x, float staffTop)
 }
 
 void StaffRenderer::drawNote(juce::Graphics& g, float centerX, float staffTop,
-                             const StaffNote& note, juce::Colour colour, KeySignature key)
+                             const StaffNote& note, juce::Colour colour, int precedingAlteration, bool hollow)
 {
     float y = linespaceToY(staffTop, note.linespace);
 
@@ -185,10 +255,18 @@ void StaffRenderer::drawNote(juce::Graphics& g, float centerX, float staffTop,
 
     // Note head
     g.setColour(colour);
-    g.fillEllipse(centerX - noteRadius, y - noteRadius * 0.8f,
-                  noteRadius * 2.0f, noteRadius * 1.6f);
+    juce::Rectangle<float> head(centerX - noteRadius, y - noteRadius * 0.8f, noteRadius * 2.0f, noteRadius * 1.6f);
+    if (hollow)
+    {
+        g.setColour(juce::Colour(30, 30, 35));
+        g.fillEllipse(head);
+        g.setColour(colour);
+        g.drawEllipse(head, 1.5f);
+    }
+    else
+        g.fillEllipse(head);
 
-    if (note.alteration != keyAlteration(key, note.letter))
+    if (note.alteration != precedingAlteration)
     {
         g.setColour(juce::Colour(255, 165, 0));
         g.setFont(juce::FontOptions(staffLineSpacing * 1.5f));

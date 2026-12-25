@@ -34,7 +34,7 @@ private:
     void drawStaffLines(juce::Graphics& g, juce::Rectangle<int> bounds, float staffTop);
     void drawClefs(juce::Graphics& g, float x, float staffTop);
     void drawNote(juce::Graphics& g, float centerX, float staffTop,
-                  const StaffNote& note, juce::Colour colour, KeySignature key);
+                  const StaffNote& note, juce::Colour colour, int precedingAlteration, bool hollow = false);
     void drawLedgerLines(juce::Graphics& g, float centerX, float staffTop, int linespace,
                          juce::Colour colour);
     void drawHoverGhost(juce::Graphics& g, float staffTop, int linespace,
