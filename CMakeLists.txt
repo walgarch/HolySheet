@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(HolySheet VERSION 0.2.1)
+project(HolySheet VERSION 0.3.0)
 
 # Add JUCE as a subdirectory
 add_subdirectory(JUCE)
