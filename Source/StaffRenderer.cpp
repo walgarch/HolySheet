@@ -1,6 +1,11 @@
 #include "StaffRenderer.h"
 #include "PluginProcessor.h"
 
+static juce::String accidental(int alteration)
+{
+    return juce::CharPointer_UTF8(alteration > 0 ? "\xe2\x99\xaf" : alteration < 0 ? "\xe2\x99\xad" : "\xe2\x99\xae");
+}
+
 StaffRenderer::StaffRenderer()
 {
 }
@@ -8,7 +13,7 @@ StaffRenderer::StaffRenderer()
 void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
                           const std::vector<HeldNote>& liveNotes,
                           const std::vector<PlacedNote>& placedNotes,
-                          int hoveredLinespace)
+                          int hoveredLinespace, KeySignature key)
 {
     g.fillAll(juce::Colour(30, 30, 35));
 
@@ -21,7 +26,20 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     if (hoveredLinespace > -999)
         drawHoverGhost(g, staffTop, hoveredLinespace, bounds);
 
-    float groupWidth = (bounds.getRight() - 20.0f - noteAreaStartX) / 2.0f;
+    const std::array<int, 7> sharps { 10, 7, 11, 8, 5, 9, 6 };
+    const std::array<int, 7> flats { 6, 9, 5, 8, 4, 7, 3 };
+    g.setColour(juce::Colours::white.withAlpha(0.9f));
+    g.setFont(juce::FontOptions(19.0f));
+    for (int i = 0; i < std::abs(key.fifths); ++i)
+    {
+        auto linespace = (key.fifths > 0 ? sharps : flats)[(size_t)i];
+        for (int position : { linespace, linespace - 14 })
+            g.drawText(accidental(key.fifths), bounds.getX() + 62 + i * 11,
+                       (int)linespaceToY(staffTop, position) - 12, 12, 24, juce::Justification::centred);
+    }
+
+    float placedStart = noteAreaStartX + std::abs(key.fifths) * 11.0f;
+    float groupWidth = (bounds.getWidth() - 30.0f - placedStart) / 2.0f;
 
     auto drawGroup = [&](std::vector<int> midiNotes, float startX, float direction, juce::Colour colour)
     {
@@ -35,8 +53,8 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
         {
             size_t index = direction > 0 ? i : midiNotes.size() - 1 - i;
             float x = startX + direction * (float)i * spacing;
-            auto staffNote = midiToStaffNote(midiNotes[index]);
-            drawNote(g, x, staffTop, staffNote, colour);
+            auto staffNote = spellNote(midiNotes[index], key);
+            drawNote(g, x, staffTop, staffNote, colour, key);
             drawNoteLabel(g, x, staffTop, staffNote, colour.withAlpha(0.6f));
         }
     };
@@ -45,7 +63,7 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     for (const auto& n : placedNotes) placed.push_back(n.midiNote);
     for (const auto& n : liveNotes) live.push_back(n.midiNote);
 
-    drawGroup(placed, bounds.getX() + noteAreaStartX, 1.0f, juce::Colour(0, 200, 220));
+    drawGroup(placed, bounds.getX() + placedStart, 1.0f, juce::Colour(0, 200, 220));
     drawGroup(live, bounds.getRight() - 30.0f, -1.0f, juce::Colours::white);
 }
 
@@ -89,7 +107,7 @@ void StaffRenderer::drawClefs(juce::Graphics& g, float x, float staffTop)
 }
 
 void StaffRenderer::drawNote(juce::Graphics& g, float centerX, float staffTop,
-                              const StaffNote& note, juce::Colour colour)
+                             const StaffNote& note, juce::Colour colour, KeySignature key)
 {
     float y = linespaceToY(staffTop, note.linespace);
 
@@ -100,12 +118,11 @@ void StaffRenderer::drawNote(juce::Graphics& g, float centerX, float staffTop,
     g.fillEllipse(centerX - noteRadius, y - noteRadius * 0.8f,
                   noteRadius * 2.0f, noteRadius * 1.6f);
 
-    // Sharp
-    if (note.sharp)
+    if (note.alteration != keyAlteration(key, note.letter))
     {
         g.setColour(juce::Colour(255, 165, 0));
         g.setFont(juce::FontOptions(staffLineSpacing * 1.5f));
-        g.drawText("#",
+        g.drawText(accidental(note.alteration),
                    (int)(centerX + sharpOffsetX), (int)(y - staffLineSpacing * 0.75f),
                    14, (int)(staffLineSpacing * 1.5f),
                    juce::Justification::centred, false);
@@ -118,11 +135,10 @@ void StaffRenderer::drawNoteLabel(juce::Graphics& g, float centerX, float staffT
     g.setColour(colour);
     g.setFont(juce::FontOptions(10.0f));
 
-    static const char* noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-    int step = ((note.linespace % 7) + 7) % 7;
-    static const int stepToSemitone[] = { 0, 2, 4, 5, 7, 9, 11 };
-    int semitone = stepToSemitone[step] + (note.sharp ? 1 : 0);
-    juce::String label = juce::String(noteNames[semitone % 12]) + juce::String(note.octave);
+    auto label = juce::String::charToString("CDEFGAB"[note.letter]);
+    if (note.alteration != 0)
+        label += accidental(note.alteration);
+    label += juce::String(note.octave);
 
     g.drawText(label,
                (int)(centerX - 15), (int)(linespaceToY(staffTop, -12) + 4.0f),

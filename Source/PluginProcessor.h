@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "NoteMapper.h"
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -52,6 +53,8 @@ public:
 
     uint32_t getDisplayVersion() const { return displayVersion.load(std::memory_order_relaxed); }
 
+    std::optional<KeySignature> getKey() const;
+
     void addPlacedNote(int midiNote);
     void removePlacedNote(int midiNote);
     void clearPlacedNotes();
@@ -69,6 +72,10 @@ private:
     double currentSampleRate = 44100.0;
 
     void clearHeldNotes();
+
+    std::array<std::atomic<uint32_t>, 12> pitchClassCounts {};
+    std::array<uint8_t, 64> recentPitches;
+    size_t nextPitch = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HolySheetProcessor)
 };

@@ -14,7 +14,7 @@ public:
     void draw(juce::Graphics& g, juce::Rectangle<int> bounds,
               const std::vector<HeldNote>& liveNotes,
               const std::vector<PlacedNote>& placedNotes,
-              int hoveredLinespace);
+              int hoveredLinespace, KeySignature key);
 
     // Convert a mouse Y position to a staff linespace
     int yToLinespace(float staffTop, float y) const;
@@ -33,7 +33,7 @@ private:
     void drawStaffLines(juce::Graphics& g, juce::Rectangle<int> bounds, float staffTop);
     void drawClefs(juce::Graphics& g, float x, float staffTop);
     void drawNote(juce::Graphics& g, float centerX, float staffTop,
-                  const StaffNote& note, juce::Colour colour);
+                  const StaffNote& note, juce::Colour colour, KeySignature key);
     void drawLedgerLines(juce::Graphics& g, float centerX, float staffTop, int linespace,
                          juce::Colour colour);
     void drawHoverGhost(juce::Graphics& g, float staffTop, int linespace,

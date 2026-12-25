@@ -14,7 +14,21 @@ void HolySheetEditor::paint(juce::Graphics& g)
 {
     auto liveNotes = processor.getHeldNotes();
     auto placedNotes = processor.getPlacedNotes();
-    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace);
+    auto key = processor.getKey();
+    staffRenderer.draw(g, getLocalBounds(), liveNotes, placedNotes, hoveredLinespace, key.value_or(KeySignature {}));
+
+    juce::String keyText = "Key: listening";
+    if (key)
+    {
+        auto tonic = spellNote((majorTonic(*key) + (key->minor ? 9 : 0)) % 12, *key);
+        keyText = "Estimated key: " + juce::String::charToString("CDEFGAB"[tonic.letter]);
+        if (tonic.alteration != 0)
+            keyText += juce::String::fromUTF8(tonic.alteration > 0 ? "\xe2\x99\xaf" : "\xe2\x99\xad");
+        keyText += key->minor ? " minor" : " major";
+    }
+    g.setColour(juce::Colours::white.withAlpha(0.75f));
+    g.setFont(juce::FontOptions(13.0f));
+    g.drawText(keyText, getLocalBounds().reduced(12, 8).removeFromTop(18), juce::Justification::centredLeft);
 
     // Title and instructions
     g.setColour(juce::Colours::white.withAlpha(0.3f));

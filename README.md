@@ -9,7 +9,7 @@ Built for FL Studio. No more exporting from MuseScore. Write music where you mak
 - **Load it as an instrument** in FL Studio, Ableton Live, Reaper, Bitwig, Cubase, Studio One (VST3), Logic (AU) or Ardour (LV2)
 - **Play notes** from the piano roll or a MIDI keyboard: they appear as white notes on a grand staff (treble and bass clef)
 - **Click the staff** to write a note (cyan). It's sent out as MIDI and saved with your project. Click it again or right-click to remove it
-- **Sharps** are displayed in orange next to the note
+- **Estimated key** comes from recent incoming MIDI notes. The key signature appears on both staves, and accidentals outside it appear in orange. Sparse or ambiguous input may leave the key undetermined or produce a different estimate than expected.
 - **Note names** (C4, F#5, etc.) shown below the staff
 - **Ledger lines** drawn automatically for notes above or below the staff
 - **Resizable** plugin window
@@ -87,7 +87,7 @@ HolySheet/
 
 - [x] Note editing (click staff to place notes, push to piano roll)
 - [x] Bass clef / grand staff
-- [ ] Key signature support
+- [x] Automatic key signature estimation from incoming MIDI
 - [ ] Rhythm and duration display
 - [ ] Playback cursor synced to DAW transport
 - [ ] Beam grouping and stem direction

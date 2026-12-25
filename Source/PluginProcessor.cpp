@@ -6,6 +6,7 @@ HolySheetProcessor::HolySheetProcessor()
           .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
     pendingNoteOff.fill(-1);
+    recentPitches.fill(12);
 }
 
 void HolySheetProcessor::prepareToPlay(double sampleRate, int)
@@ -43,6 +44,16 @@ void HolySheetProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         {
             heldVelocity[(size_t)msg.getNoteNumber()].store(msg.getVelocity());
             heldChannels[(size_t)msg.getNoteNumber()].fetch_or(channelBit);
+            auto pitchClass = (uint8_t)(msg.getNoteNumber() % 12);
+            auto& previous = recentPitches[nextPitch];
+            if (previous != pitchClass)
+            {
+                if (previous < pitchClassCounts.size())
+                    pitchClassCounts[previous].fetch_sub(1, std::memory_order_relaxed);
+                pitchClassCounts[pitchClass].fetch_add(1, std::memory_order_relaxed);
+                previous = pitchClass;
+            }
+            nextPitch = (nextPitch + 1) % recentPitches.size();
             changed = true;
         }
         else if (msg.isNoteOff())
@@ -100,6 +111,20 @@ void HolySheetProcessor::clearHeldNotes()
     for (auto& channels : heldChannels)
         channels.store(0);
     displayVersion.fetch_add(1, std::memory_order_relaxed);
+}
+
+std::optional<KeySignature> HolySheetProcessor::getKey() const
+{
+    std::array<double, 12> histogram {};
+    for (size_t i = 0; i < histogram.size(); ++i)
+        histogram[i] = pitchClassCounts[i].load(std::memory_order_relaxed);
+
+    if (std::count_if(histogram.begin(), histogram.end(), [](auto count) { return count > 0; }) < 4)
+        return std::nullopt;
+
+    double correlation = 0;
+    auto detected = detectKey(histogram, correlation);
+    return correlation >= 0.65 ? std::optional { detected } : std::nullopt;
 }
 
 std::vector<HeldNote> HolySheetProcessor::getHeldNotes() const
