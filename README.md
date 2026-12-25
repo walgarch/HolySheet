@@ -90,7 +90,7 @@ HolySheet/
 - [x] Bass clef / grand staff
 - [x] Automatic key signature estimation from incoming MIDI
 - [x] Rhythm and duration display using host tempo and meter
-- [ ] Playback cursor synced to DAW transport
+- [x] Playback cursor synced to DAW transport (hidden when stopped)
 - [ ] Beam grouping and stem direction
 - [ ] Dynamic markings
 

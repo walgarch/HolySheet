@@ -83,6 +83,13 @@ void StaffRenderer::draw(juce::Graphics& g, juce::Rectangle<int> bounds,
     for (double bar : { firstBar, rhythm.barStart, rhythm.barStart + length })
         g.drawVerticalLine((int)xAt(bar), staffTop, linespaceToY(staffTop, -10));
 
+    if (rhythm.playing)
+    {
+        g.setColour(juce::Colour(0, 200, 220).withAlpha(0.8f));
+        g.drawVerticalLine((int)juce::jlimit(left, right, xAt(rhythm.playPosition)),
+                           staffTop - 6.0f, linespaceToY(staffTop, -10) + 6.0f);
+    }
+
     auto meter = juce::String(rhythm.numerator) + "/" + juce::String(rhythm.denominator);
     g.setFont(juce::FontOptions(13.0f));
     g.drawText(meter + "  |  " + juce::String(rhythm.bpm, 1) + " BPM",
